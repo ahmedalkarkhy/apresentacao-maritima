@@ -1,0 +1,15 @@
+/* Deck marítimo v6 · FOTO AO VIVO (a partir do conceito A): foto de céu, mar e navio atrás dos slides. Cópia do dia3d.css da v4; só a rampa do véu 2 mudou.
+   Tudo aqui só vale com html.com3d, que o foto3d.js liga quando o WebGL 2 funciona e as texturas carregam.
+   Sem isso (data-3d="sem") ou desligado com L, o deck fica no 2D claro dele. */
+#m3d { display: none; }
+html.com3d #m3d { display: block; position: absolute; inset: 0; pointer-events: none; overflow: hidden; animation: m3dentra 1s ease both; }
+@keyframes m3dentra { from { opacity: 0; } }
+#m3d-gl { position: absolute; inset: 0; width: 1280px; height: 720px; display: block; }
+/* véu claro por igual (slides densos) e véu claro da esquerda (capa, quem somos e fecho: o texto escuro fica à esquerda, o navio à direita) */
+#veu, #veu2 { position: absolute; inset: 0; opacity: 0; transition: opacity 1s ease; }
+#veu { background: #f4f8fa; }
+/* véu 2 só atrás da coluna do texto: o mar da frente fica com a cor dele */
+#veu2 { background: linear-gradient(90deg, rgba(246,250,252,.92) 0%, rgba(246,250,252,.88) 32%, rgba(246,250,252,.66) 46%, rgba(246,250,252,.36) 57%, rgba(246,250,252,.14) 66%, rgba(246,250,252,0) 76%); }
+/* o fundo chapado do slide sai, para o 3D aparecer por trás */
+html.com3d .s { background: transparent; }
+html.com3d .cover .deco { display: none; }
