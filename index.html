@@ -4,6 +4,9 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black" />
+<meta name="apple-mobile-web-app-title" content="Infinite World" />
 <meta name="theme-color" content="#e6f0f6" />
 <meta name="robots" content="noindex, nofollow" />
 <title>Infinite World · Setor marítimo</title>
@@ -2990,9 +2993,24 @@ html.com3d .close .lic, html.com3d .close .foot { width: fit-content; padding: 6
 #rotate { background: rgba(255,255,255,.95); color: var(--ink); border-color: rgba(12,34,56,.14); box-shadow: 0 10px 26px -10px rgba(12,34,56,.4); }
 </style>
 <link rel="stylesheet" href="_3d/foto3d.css" />
+<style id="css-cheia">
+/* v6b · tela cheia ao deitar o celular. iPhone deitado: a página rola para o Safari recolher as barras (o slide fica fixo) */
+html.rolar-barras { height: auto; overflow-x: hidden; overflow-y: auto; scrollbar-width: none; touch-action: pan-y pinch-zoom; }
+html.rolar-barras::-webkit-scrollbar { display: none; }
+html.rolar-barras body { height: auto; min-height: calc(100vh + 3000px); overflow: visible; }
+#cheia-dica { display: none; }
+.mostra-dica #cheia-dica { display: block; position: fixed; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+  z-index: 30; pointer-events: none; white-space: nowrap; padding: 9px 16px; border-radius: 22px; background: rgba(255,255,255,.95);
+  border: 1px solid rgba(12,34,56,.14); color: var(--ink); font: 500 14px/1.3 Inter, Arial, sans-serif;
+  box-shadow: 0 10px 26px -10px rgba(12,34,56,.4); animation: dicaChega .4s ease both; }
+@keyframes dicaChega { from { opacity: 0; } }
+#bar button[hidden] { display: none; }
+@media print { #cheia-dica { display: none !important; } }
+</style>
 </head>
 <body>
 <div id="prog"></div>
+<div id="cheia-dica" aria-hidden="true">↑ Deslize para cima para ver em tela cheia</div>
 <div id="rotate" onclick="this.remove()">Gire o celular na horizontal para ver melhor · toque para fechar</div>
 <div id="stage"><div id="canvas"><div id="m3d" aria-hidden="true"><div id="veu"></div></div><section class="s cover"><svg class="deco" viewBox="0 0 520 520" aria-hidden="true">
   <defs><linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="#d01028" /><stop offset=".45" stop-color="#f5f6f7" /><stop offset="1" stop-color="#2fbf7a" /></linearGradient>
@@ -3071,17 +3089,27 @@ document.getElementById("prev").onclick = () => show(i - 1);
 document.getElementById("next").onclick = () => show(i + 1);
 document.getElementById("fs").onclick = toggleFs;
 stage.addEventListener("click", (e) => {
-  if (zoomed()) return;
+  if (zoomed() || Date.now() - ultimoToque < 800) return;   // no toque quem decide é o touchend (abaixo)
   if (e.clientX > innerWidth * 0.78) show(i + 1);
   else if (e.clientX < innerWidth * 0.22) show(i - 1);
 });
-let x0 = null;
-stage.addEventListener("touchstart", (e) => (x0 = e.touches.length === 1 ? e.touches[0].clientX : null), { passive: true });
+let x0 = null, y0 = 0, t0 = 0, ultimoToque = 0;
+stage.addEventListener("touchstart", (e) => {
+  x0 = e.touches.length === 1 ? e.touches[0].clientX : null;
+  y0 = x0 === null ? 0 : e.touches[0].clientY; t0 = Date.now();
+}, { passive: true });
 stage.addEventListener("touchend", (e) => {
+  ultimoToque = Date.now();
   if (x0 === null || zoomed()) return;
-  const dx = e.changedTouches[0].clientX - x0;
-  if (Math.abs(dx) > 60) show(i + (dx < 0 ? 1 : -1));
+  const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
   x0 = null;
+  // deslizar de lado passa; na diagonal ou para cima é rolar (o iPhone deitado rola para esconder as barras)
+  if (Math.abs(dx) > 60 && Math.abs(dx) >= Math.abs(dy) * 1.5) show(i + (dx < 0 ? 1 : -1));
+  // toque rápido nas bordas passa (o iPhone não manda "clique" quando o dedo toca o slide)
+  else if (Math.abs(dx) < 12 && Math.abs(dy) < 12 && Date.now() - t0 < 600) {
+    if (t.clientX > innerWidth * 0.78) show(i + 1);
+    else if (t.clientX < innerWidth * 0.22) show(i - 1);
+  }
 }, { passive: true });
 let barT = 0;
 const barOn = () => {
@@ -3216,5 +3244,48 @@ show(i);
 barOn();
 </script>
 <script>addEventListener("load",()=>requestAnimationFrame(()=>setTimeout(()=>{const vai=(src,depois)=>{const s=document.createElement("script");s.src=src;s.onload=depois;s.onerror=()=>{document.documentElement.dataset["3d"]="sem"};document.body.append(s)};vai("_3d/vendor/three-0.187.0.iife.min.js",()=>vai("_3d/foto3d.js"))},0)));</script>
+<script>
+// v6b · tela cheia ao deitar o celular (igual ao site do nicho religioso). Android: o 1º toque depois de deitar pede tela cheia
+// (o navegador exige um toque). iPhone: a página não pode pedir tela cheia; ela rola, o Safari recolhe as barras quando o dedo
+// desliza para cima, e um aviso ensina (só até a 1ª vez que as barras somem). Aberta pela Tela de Início, já vem sem barras.
+(() => {
+  const raiz = document.documentElement, fs = document.getElementById("fs"), bar = document.getElementById("bar");
+  const celular = matchMedia("(hover: none)").matches && Math.min(screen.width, screen.height) < 600;
+  const temCheia = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  const instalado = navigator.standalone === true || matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches;
+  if (!temCheia) fs.hidden = true;   // o iPhone não tem tela cheia para páginas: o botão não faria nada
+  let pedeCheia = false, eraDeitado = null, dicaVez = false, viuCheia = false, tDica;
+  try { viuCheia = !!sessionStorage.getItem("mfa-cheia"); } catch (e) {}
+  const escondeDica = () => { clearTimeout(tDica); raiz.classList.remove("mostra-dica"); };
+  function ajustaCheia() {
+    if (zoomed()) return;
+    const d = celular && !instalado && !matchMedia("(orientation: portrait)").matches;
+    if (d !== eraDeitado) { eraDeitado = d; pedeCheia = d && temCheia; dicaVez = false; }   // acabou de deitar
+    raiz.classList.toggle("rolar-barras", d && !temCheia);
+    if (!d) { if (scrollY) scrollTo(0, 0); escondeDica(); return; }
+    if (temCheia) return;
+    if (innerHeight >= Math.min(screen.width, screen.height) - 20) {   // as barras do Safari sumiram
+      escondeDica();
+      if (!viuCheia) { viuCheia = true; try { sessionStorage.setItem("mfa-cheia", "1"); } catch (e) {} }
+    } else if (!viuCheia && !dicaVez) {
+      dicaVez = true; raiz.classList.add("mostra-dica"); tDica = setTimeout(escondeDica, 7000);
+    }
+  }
+  addEventListener("touchend", (e) => {
+    if (!pedeCheia || !e.isTrusted || bar.contains(e.target)) return;
+    pedeCheia = false;
+    if (document.fullscreenElement || document.webkitFullscreenElement) return;
+    const deNovo = () => { if (eraDeitado && !document.fullscreenElement && !document.webkitFullscreenElement) pedeCheia = true; };   // negado: tenta no próximo toque
+    try { const r = (raiz.requestFullscreen || raiz.webkitRequestFullscreen).call(raiz); if (r && r.catch) r.catch(deNovo); } catch (er) { deNovo(); }
+  }, { passive: true });
+  fs.addEventListener("click", () => { pedeCheia = false; });   // usou o botão da barra: já escolheu
+  addEventListener("touchstart", () => { if (raiz.classList.contains("mostra-dica")) escondeDica(); }, { passive: true });
+  addEventListener("resize", ajustaCheia);
+  // o Safari às vezes informa o tamanho novo com atraso
+  addEventListener("orientationchange", () => { for (const t of [150, 600]) setTimeout(() => { ajustaCheia(); if (!zoomed()) fit(); }, t); });
+  if (window.visualViewport) visualViewport.addEventListener("resize", () => { ajustaCheia(); if (!zoomed()) fit(); });
+  ajustaCheia();
+})();
+</script>
 </body>
 </html>
